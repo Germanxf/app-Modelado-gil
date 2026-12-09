@@ -1,36 +1,34 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import ReleaseLog from '../ReleaseLog.jsx';
+import ShoppingList from '../ShoppingList.jsx';
 
-describe('Registro de despliegues', () => {
+describe('Lista de compras', () => {
   beforeEach(() => localStorage.clear());
   afterEach(cleanup);
 
-  it('registra una versión nueva como activa', () => {
-    render(<ReleaseLog />);
-    fireEvent.change(screen.getByLabelText('Versión'), { target: { value: '1.3.0' } });
-    fireEvent.change(screen.getByLabelText('Resumen del cambio'), { target: { value: 'Ajuste de seguridad' } });
-    fireEvent.click(screen.getByRole('button', { name: /Registrar despliegue/i }));
-    expect(screen.getAllByText('v1.3.0')).toHaveLength(2);
-    expect(screen.getAllByText('Ajuste de seguridad')).toHaveLength(2);
-    expect(screen.getByText('Versión 1.3.0 registrada como activa.')).toBeInTheDocument();
+  it('agrega un producto a la lista', () => {
+    render(<ShoppingList />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Producto' }), { target: { value: 'Tomates' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir' }));
+    expect(screen.getByText('Tomates')).toBeInTheDocument();
+    expect(screen.getByText('1 pendiente')).toBeInTheDocument();
   });
 
-  it('rechaza una versión duplicada', () => {
-    render(<ReleaseLog />);
-    fireEvent.change(screen.getByLabelText('Versión'), { target: { value: '1.2.0' } });
-    fireEvent.change(screen.getByLabelText('Resumen del cambio'), { target: { value: 'Cambio duplicado' } });
-    fireEvent.click(screen.getByRole('button', { name: /Registrar despliegue/i }));
-    expect(screen.getByText('Esa versión ya está registrada. Usa un número distinto.')).toBeInTheDocument();
-    expect(screen.getAllByText('v1.2.0')).toHaveLength(2);
-    expect(screen.getByLabelText('Resumen del cambio')).toHaveValue('Cambio duplicado');
+  it('marca un producto como comprado y actualiza el contador', () => {
+    render(<ShoppingList />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Producto' }), { target: { value: 'Leche' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Leche' }));
+    expect(screen.getByText('comprados').previousElementSibling).toHaveTextContent('1/1');
+    expect(screen.getByText('0 pendientes')).toBeInTheDocument();
   });
 
-  it('restaura la última versión estable', () => {
-    render(<ReleaseLog />);
-    fireEvent.click(screen.getByRole('button', { name: /Restaurar estable/i }));
-    expect(screen.getByText('Se restauró la versión 1.1.0.')).toBeInTheDocument();
-    expect(screen.getByText('En producción').parentElement).toHaveTextContent('v1.1.0');
+  it('permite eliminar un producto', () => {
+    render(<ShoppingList />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Producto' }), { target: { value: 'Arroz' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar Arroz' }));
+    expect(screen.getByText('Tu lista está vacía. Añade el primer producto.')).toBeInTheDocument();
   });
 });

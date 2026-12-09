@@ -1,23 +1,23 @@
-# Registro de despliegues
+# Lista de compras
 
-Aplicación sencilla para registrar versiones publicadas, identificar la versión estable y practicar una reversión. Es una app estática React/Vite y se despliega en Vercel.
+Aplicación sencilla para anotar productos, marcar lo comprado y quitar artículos de la lista. Los cambios se guardan en el navegador.
 
 ## Arquitectura y flujo
 
-- **Aplicación:** React 18 y Vite. El historial se guarda en el navegador.
+- **Aplicación:** React 18 y Vite. La lista se guarda en el navegador.
 - **Despliegue:** Vercel construye el proyecto con `npm run build` y publica `dist/`.
 - **CI:** GitHub Actions instala dependencias con `npm ci`, ejecuta Vitest y construye en cada push y Pull Request a `main`.
 
 ## Historia y criterios de aceptación
 
-**Historia:** Como responsable del proyecto, quiero registrar las versiones desplegadas y restaurar la última estable si una entrega presenta problemas.
+**Historia:** Como persona que hace las compras de casa, quiero anotar lo que necesito y marcar lo que ya compré para no olvidarme de nada.
 
 **Criterios:**
 
-- Se puede registrar una versión con un resumen y queda marcada como activa.
-- Se rechazan números de versión duplicados.
-- Se puede marcar la versión activa como estable y volver a ella con el botón de restauración.
-- Las pruebas cubren registro, duplicados y rollback.
+- Se puede agregar un producto a la lista.
+- Se puede marcar y desmarcar un producto como comprado.
+- Se puede eliminar un producto o quitar todos los ya comprados.
+- Las pruebas cubren agregar, marcar y eliminar productos.
 
 ## Requisitos y ejecución
 
@@ -42,6 +42,6 @@ Para probar cambios en desarrollo: `npm run dev`. Para el artefacto de producci�
 - GitHub Actions debe pasar pruebas y build antes de integrar.
 - Un compañero revisa el cambio y su relación con la historia, criterios y pruebas.
 
-## Despliegue y recuperación
+## Despliegue
 
-Cada push a la rama conectada en Vercel crea un despliegue. En Vercel se puede promover un despliegue anterior desde la lista de despliegues si una versión falla. En la aplicación, **Restaurar estable** cambia la versión activa del registro para practicar y documentar el rollback. El historial de ejemplo se guarda en el navegador y no reemplaza el control de versiones real de Vercel.
+Cada push a la rama conectada en Vercel crea un despliegue. La aplicación es estática y no necesita backend. La lista se conserva en el navegador donde se usa.
