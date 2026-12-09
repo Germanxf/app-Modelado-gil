@@ -1,34 +1,39 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import ShoppingList from '../ShoppingList.jsx';
+import NotesApp from '../NotesApp.jsx';
 
-describe('Lista de compras', () => {
+describe('Notas', () => {
   beforeEach(() => localStorage.clear());
   afterEach(cleanup);
 
-  it('agrega un producto a la lista', () => {
-    render(<ShoppingList />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Producto' }), { target: { value: 'Tomates' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Añadir' }));
-    expect(screen.getByText('Tomates')).toBeInTheDocument();
-    expect(screen.getByText('1 pendiente')).toBeInTheDocument();
+  it('guarda una nota con título, texto y categoría', () => {
+    render(<NotesApp />);
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Compras' } });
+    fireEvent.change(screen.getByLabelText('Texto de la nota'), { target: { value: 'Leche y pan' } });
+    fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: 'Compras' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar nota/i }));
+    expect(screen.getByRole('heading', { name: 'Compras' })).toBeInTheDocument();
+    expect(screen.getByText('Leche y pan')).toBeInTheDocument();
+    expect(screen.getByText('Compras', { selector: 'span' })).toBeInTheDocument();
   });
 
-  it('marca un producto como comprado y actualiza el contador', () => {
-    render(<ShoppingList />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Producto' }), { target: { value: 'Leche' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Añadir' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Leche' }));
-    expect(screen.getByText('comprados').previousElementSibling).toHaveTextContent('1/1');
-    expect(screen.getByText('0 pendientes')).toBeInTheDocument();
+  it('filtra notas por palabras del contenido', () => {
+    render(<NotesApp />);
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Idea' } });
+    fireEvent.change(screen.getByLabelText('Texto de la nota'), { target: { value: 'Regar las plantas' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar nota/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Buscar notas' }), { target: { value: 'plantas' } });
+    expect(screen.getByText('Idea')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Buscar notas' }), { target: { value: 'receta' } });
+    expect(screen.getByText('No hay notas que coincidan con la búsqueda.')).toBeInTheDocument();
   });
 
-  it('permite eliminar un producto', () => {
-    render(<ShoppingList />);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Producto' }), { target: { value: 'Arroz' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Añadir' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar Arroz' }));
-    expect(screen.getByText('Tu lista está vacía. Añade el primer producto.')).toBeInTheDocument();
+  it('permite eliminar una nota', () => {
+    render(<NotesApp />);
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Recordatorio' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar nota/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar nota Recordatorio' }));
+    expect(screen.getByText('Todavía no hay notas. Escribe la primera arriba.')).toBeInTheDocument();
   });
 });
