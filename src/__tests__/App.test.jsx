@@ -32,7 +32,7 @@ describe('Notas', () => {
   it('muestra un error al guardar una nota vacía', () => {
     render(<NotesApp />);
     fireEvent.click(screen.getByRole('button', { name: /Guardar nota/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent('ERROR CONTROLADO.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un título o algo para recordar.');
     expect(screen.getByText('0 notas')).toBeInTheDocument();
   });
 
