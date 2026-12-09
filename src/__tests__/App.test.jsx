@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+﻿import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import NotesApp from '../NotesApp.jsx';
@@ -32,7 +32,7 @@ describe('Notas', () => {
   it('muestra un error al guardar una nota vacía', () => {
     render(<NotesApp />);
     fireEvent.click(screen.getByRole('button', { name: /Guardar nota/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un título o algo para recordar.');
+    expect(screen.getByRole('alert')).toHaveTextContent('TEXTO_FALLO_CONTROLADO');
     expect(screen.getByText('0 notas')).toBeInTheDocument();
   });
 
