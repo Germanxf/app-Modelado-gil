@@ -16,12 +16,11 @@ app.use(express.json());
 // Servir la build estática de React desde /dist
 app.use(express.static(path.join(__dirname, 'dist')));
 
-// Endpoint de salud (Fundamental para Application Load Balancers y Elastic Beanstalk)
+// Endpoint de salud para verificar que el servicio está disponible.
 app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'UP',
-    framework: 'React 18 + Vite',
-    storage: 'LocalStorage (Zero-DB)',
+    framework: 'Express + React + Vite',
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString()
   });
@@ -46,7 +45,7 @@ app.get('*', (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`====================================================`);
-  console.log(`🚀 Servidor React + AWS iniciado en puerto ${PORT}`);
+  console.log(`🚀 Servidor PULSO iniciado en puerto ${PORT}`);
   console.log(`📡 URL local: http://localhost:${PORT}`);
   console.log(`🩺 Health check: http://localhost:${PORT}/health`);
   console.log(`====================================================`);

@@ -1,56 +1,61 @@
-# AWS Cloud Monitor React
+# PULSO: monitor de estado del servicio
 
-Dashboard demostrativo para gestionar trabajo con un tablero Kanban y visualizar actividad de una aplicación preparada para desplegarse en AWS. Las tareas se guardan en `localStorage`; el acceso demo permite explorar el tablero sin configurar una cuenta.
+Aplicación de observabilidad ligera para comprobar la disponibilidad de un servicio y consultar métricas básicas del proceso. Sustituye el tablero Kanban por un producto directamente relacionado con calidad operativa, pruebas y despliegue.
 
-## Arquitectura
+## Arquitectura y flujo
 
-- **Frontend:** React 18 y Vite. Vite genera los archivos estáticos en `dist/`.
-- **Backend:** Express en `server.js`. Expone `GET /health` para comprobaciones de salud y `GET /api/metrics` para telemetría básica; también puede servir `dist/`.
-- **AWS:** `amplify.yml` configura la instalación y compilación del frontend para AWS Amplify. Elastic Beanstalk puede ejecutar el servidor Express mediante `npm start`, con `/health` como health check. La publicación del frontend en Amplify y del backend en Elastic Beanstalk son destinos posibles y no quedan desplegados por el workflow de CI de este repositorio.
-- **Integración continua:** GitHub Actions instala dependencias con `npm ci`, ejecuta Vitest y construye el frontend en cada cambio dirigido a `main`.
+- **Frontend:** React 18 y Vite; muestra el resultado de salud, uptime, plataforma, memoria, CPU y puerto.
+- **Backend:** Express (`server.js`) sirve `dist/` y expone `GET /health` y `GET /api/metrics`.
+- **CI:** GitHub Actions instala dependencias con `npm ci`, ejecuta Vitest y construye con Vite en cada push y Pull Request hacia `main`. No requiere una cuenta cloud ni secretos para validarse.
+- **Ejecución/despliegue reproducible:** Express sirve la compilación local en el puerto 8080. El workflow verifica calidad y build; no publica automáticamente en una nube.
 
-## Kanban-XP: historia y aceptación
+La configuración `amplify.yml` heredada solo construye archivos estáticos; por sí sola no despliega el backend Express que necesita el panel. Para esta entrega se documenta y valida el modo local reproducible.
 
-**Historia de usuario:** Como integrante de un equipo ágil, quiero registrar tareas, asignarles prioridad y moverlas por un tablero Kanban, para dar seguimiento al trabajo del equipo.
+## Historia y criterios de aceptación
 
-**Criterios de aceptación:**
+**Historia:** Como responsable del equipo, quiero consultar la salud y las métricas básicas del servicio para identificar rápidamente una caída y confirmar su recuperación.
 
-- El usuario puede entrar al modo demo y ver las columnas Por Hacer, En Proceso y Finalizadas.
-- Una tarea con título y prioridad válidos se agrega a Por Hacer y queda guardada localmente.
-- Si se intenta agregar un título vacío, se muestra un mensaje de error visible y no se crea una tarea.
-- El tablero impide superar el límite WIP de tres tareas en En Proceso.
-- Las pruebas automatizadas cubren el alta correcta y el error de entrada vacía.
+**Criterios:**
 
-## Requisitos
+- Al iniciar, el panel consulta `/health` y `/api/metrics` y presenta las respuestas disponibles.
+- Al actualizar, vuelve a consultar ambos endpoints.
+- Si `/health` responde con error o no se puede conectar, muestra un estado no disponible y una explicación visible.
+- Las pruebas automatizadas cubren estado sano, respuesta HTTP 503 y actualización.
+
+## Requisitos y ejecución
 
 - Node.js 20 o superior y npm.
-- Git para trabajar con ramas y Pull Requests.
-- Para publicar en AWS, acceso a las aplicaciones de Amplify y/o Elastic Beanstalk correspondientes. El workflow solo verifica que exista el secreto `AWS_DEPLOY_ENV`; no realiza por sí mismo el despliegue.
+- GitHub Actions para la integración continua; no se necesita configurar secretos para el flujo local.
 
-## Uso local
+Instala, prueba y compila:
 
 ```bash
-npm install
-npm run dev
+npm ci
 npm test
 npm run build
+```
+
+Para ejecutar el servidor con la compilación:
+
+```bash
 npm start
 ```
 
-Vite muestra la URL local al ejecutar `npm run dev` (puerto 3000 por defecto). `npm start` sirve la compilación ya generada desde `dist/` y expone la comprobación en `http://localhost:8080/health` (o en el puerto definido por `PORT`). Para ejecutar ambas variantes, usa terminales separadas y compila antes de iniciar Express.
+Abre `http://localhost:8080`. Verifica también `http://localhost:8080/health` y `http://localhost:8080/api/metrics`. La configuración de Vite permite el desarrollo en `http://localhost:3000` con `npm run dev`, mientras `npm start` corre en otra terminal y atiende las llamadas API mediante proxy.
 
 ## Ramas y revisión
 
-- `main` contiene la versión integrada y debe mantenerse desplegable.
-- Cada cambio se desarrolla en una rama `feat/<nombre>`.
-- Se abre un Pull Request hacia `main`; GitHub Actions debe completar pruebas y build antes de integrar.
-- Al menos un compañero revisa el cambio, valida los criterios de aceptación y aprueba el Pull Request.
-- Tras resolver observaciones y recibir aprobación, se integra el Pull Request en `main`.
+- `main` es la rama integrada y debe mantenerse desplegable.
+- Trabaja cada cambio en `feat/<nombre>` y abre un Pull Request hacia `main`.
+- GitHub Actions debe pasar pruebas y build antes de integrar.
+- Un compañero revisa el cambio y su relación con la historia, criterios y pruebas.
 
-## Rollback
+## Despliegue local y recuperación
 
-1. Identifica el último commit o artefacto conocido como estable y detén la promoción del cambio que causó el incidente.
-2. En Amplify, vuelve a desplegar la última versión correcta desde el historial de despliegues o revierte el commit y publica de nuevo.
-3. En Elastic Beanstalk, selecciona una versión de aplicación previamente estable y vuelve a desplegarla en el entorno afectado.
-4. Comprueba `/health`, la carga del frontend y los flujos principales del tablero.
-5. Registra el incidente y prepara la corrección en una nueva rama `feat/*` con su Pull Request y validación de CI.
+El modo local reproducible es el destino de despliegue documentado para esta práctica; no tiene coste y no usa secretos. Para reproducir la caída, detén `npm start` y actualiza el panel: debe mostrar el error de conexión. Inicia de nuevo el servidor y pulsa **Actualizar** para confirmar la recuperación.
+
+Para volver a una versión estable, identifica el commit estable y crea un commit de reversión con `git revert <commit>`. Después ejecuta `npm ci`, `npm run build` y `npm start`, y valida los dos endpoints. No publiques credenciales ni valores de secretos en código, registros o capturas.
+
+## Evidencias de la práctica
+
+La guía [GUIA_CAPTURAS_IA.md](GUIA_CAPTURAS_IA.md) detalla las capturas del informe, el fallo controlado de CI, las pruebas sanas y fallidas, la verificación local y prompts para pedir ayuda a una IA sin inventar evidencias.

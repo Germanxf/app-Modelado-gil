@@ -1,35 +1,43 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import App from '../App.jsx';
+import Monitor from '../Monitor.jsx';
 
-describe('Tablero Kanban', () => {
+describe('Monitor de estado del servicio', () => {
   beforeEach(() => {
-    localStorage.clear();
+    vi.stubGlobal('fetch', vi.fn((path) => Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve(path === '/health'
+        ? { status: 'UP', framework: 'Express + React + Vite' }
+        : { uptime: 82, platform: 'win32', arch: 'x64', cpus: 8, memoryMB: 91, port: 8080 })
+    })));
   });
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
-  it('permite entrar al tablero y agregar una tarea', () => {
-    render(<App />);
-
-    fireEvent.click(screen.getByRole('button', { name: /Acceso Rápido Demo/i }));
-    fireEvent.change(screen.getByPlaceholderText(/Nueva historia de usuario o tarea/i), {
-      target: { value: 'Revisar métricas del servicio' }
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Agregar Tarea/i }));
-
-    expect(screen.getByText('Revisar métricas del servicio')).toBeInTheDocument();
+  it('muestra el estado sano y las métricas del servidor', async () => {
+    render(<Monitor />);
+    expect(await screen.findByText('Operativo')).toBeInTheDocument();
+    expect(screen.getByText('82s')).toBeInTheDocument();
+    expect(screen.getAllByText('Disponible')).toHaveLength(2);
   });
 
-  it('muestra un error visible al intentar agregar una tarea vacía', () => {
-    render(<App />);
+  it('informa el error cuando falla la comprobación de salud', async () => {
+    vi.stubGlobal('fetch', vi.fn((path) => path === '/health'
+      ? Promise.resolve({ ok: false, status: 503 })
+      : Promise.resolve({ ok: true, json: () => Promise.resolve({ uptime: 3, platform: 'linux', arch: 'x64', cpus: 2, memoryMB: 40, port: 8080 }) })));
+    render(<Monitor />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 503');
+    expect(screen.getByText('No disponible')).toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: /Acceso Rápido Demo/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Agregar Tarea/i }));
-
-    expect(screen.getByRole('alert')).toHaveTextContent('Escribe una tarea antes de agregarla.');
+  it('vuelve a consultar los endpoints al actualizar', async () => {
+    render(<Monitor />);
+    await screen.findByText('Operativo');
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar estado' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
   });
 });
