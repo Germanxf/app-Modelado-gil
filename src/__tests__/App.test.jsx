@@ -29,6 +29,13 @@ describe('Notas', () => {
     expect(screen.getByText('No hay notas que coincidan con la búsqueda.')).toBeInTheDocument();
   });
 
+  it('muestra un error al guardar una nota vacía', () => {
+    render(<NotesApp />);
+    fireEvent.click(screen.getByRole('button', { name: /Guardar nota/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un título o algo para recordar.');
+    expect(screen.getByText('0 notas')).toBeInTheDocument();
+  });
+
   it('permite eliminar una nota', () => {
     render(<NotesApp />);
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Recordatorio' } });
